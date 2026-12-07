@@ -31,13 +31,35 @@ public class DatabaseManager {
     private final AtomicInteger droppedLogWrites = new AtomicInteger();
     private volatile int maxMessageIdAtStartup = 0;
 
-    public DatabaseManager(Lovechat plugin) { this.plugin = plugin; }
+    private final java.util.logging.Logger logger;
+    /** Set only by the test constructor; production resolves the file from the plugin config. */
+    private final File dbFileOverride;
+
+    public DatabaseManager(Lovechat plugin) {
+        this.plugin = plugin;
+        this.logger = plugin.getLogger();
+        this.dbFileOverride = null;
+    }
+
+    /** Test seam: a manager that needs no running plugin, only a logger and a database file. */
+    DatabaseManager(java.util.logging.Logger logger, File dbFile) {
+        this.plugin = null;
+        this.logger = logger;
+        this.dbFileOverride = dbFile;
+    }
 
     public void init() {
         try {
-            File dataFolder = plugin.getDataFolder();
-            if (!dataFolder.exists() && !dataFolder.mkdirs()) plugin.getLogger().warning("Error creating folder");
-            File dbFile = new File(dataFolder, plugin.getConfig().getString("database.file", "chat.db"));
+            File dbFile;
+            if (dbFileOverride != null) {
+                dbFile = dbFileOverride;
+                File parent = dbFile.getAbsoluteFile().getParentFile();
+                if (parent != null && !parent.exists() && !parent.mkdirs()) logger.warning("Error creating folder");
+            } else {
+                File dataFolder = plugin.getDataFolder();
+                if (!dataFolder.exists() && !dataFolder.mkdirs()) logger.warning("Error creating folder");
+                dbFile = new File(dataFolder, plugin.getConfig().getString("database.file", "chat.db"));
+            }
             connection = DriverManager.getConnection("jdbc:sqlite:" + dbFile.getAbsolutePath());
             createTables();
             // Code-review fix: read the highest persisted message id at startup so the in-memory
@@ -49,7 +71,7 @@ public class DatabaseManager {
                 if (rs.next()) maxMessageIdAtStartup = rs.getInt(1);
             }
         } catch (SQLException e) {
-            plugin.getLogger().severe("SQLite error: " + e.getMessage());
+            logger.severe("SQLite error: " + e.getMessage());
             connection = null;
         }
     }
@@ -76,7 +98,7 @@ public class DatabaseManager {
     }
 
     private void logSqlWarning(String action, SQLException e) {
-        plugin.getLogger().log(Level.WARNING, "SQLite error while " + action + ": " + e.getMessage(), e);
+        logger.log(Level.WARNING, "SQLite error while " + action + ": " + e.getMessage(), e);
     }
 
     public CompletableFuture<Integer> getMessageCount(UUID uuid) { return CompletableFuture.supplyAsync(() -> { if (notReady()) return 0; try (PreparedStatement pstmt = connection.prepareStatement("SELECT message_count FROM player_stats WHERE uuid = ?")) { pstmt.setString(1, uuid.toString()); try (ResultSet rs = pstmt.executeQuery()) { if (rs.next()) return rs.getInt("message_count"); } } catch (SQLException e) { logSqlWarning("reading message count", e); } return 0; }, dbExecutor); }
@@ -86,8 +108,9 @@ public class DatabaseManager {
         try {
             dbExecutor.execute(this::flushMessageCounts);
         } catch (RejectedExecutionException e) {
-            countFlushScheduled.set(false); // executor already shut down: nothing can be written any more
-            pendingCounts.clear();
+            // Executor already shut down. Keep the counts: close() flushes whatever is still pending once the
+            // executor has drained, so an increment that races the shutdown is not thrown away.
+            countFlushScheduled.set(false);
         }
     }
 
@@ -115,7 +138,7 @@ public class DatabaseManager {
             pendingLogWrites.decrementAndGet();
             int dropped = droppedLogWrites.incrementAndGet();
             if (dropped == 1 || dropped % 1000 == 0) {
-                plugin.getLogger().warning("Chat log write backlog is full (SQLite too slow); dropped " + dropped + " message log rows so far");
+                logger.warning("Chat log write backlog is full (SQLite too slow); dropped " + dropped + " message log rows so far");
             }
             return;
         }
@@ -155,7 +178,7 @@ public class DatabaseManager {
                 }
             }).get(10, TimeUnit.SECONDS);
         } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "Failed to clear messages synchronously: " + e.getMessage(), e);
+            logger.log(Level.WARNING, "Failed to clear messages synchronously: " + e.getMessage(), e);
         }
     }
     /** Async counterpart to {@link #clearAllMessagesSync()} for the public API surface (code-review
@@ -185,17 +208,27 @@ public class DatabaseManager {
     public void saveTagsDisabled(UUID uuid, boolean d) { CompletableFuture.runAsync(() -> { if (notReady()) return; try (PreparedStatement pstmt = connection.prepareStatement("INSERT INTO player_tags (uuid, disabled) VALUES (?, ?) ON CONFLICT(uuid) DO UPDATE SET disabled = ?")) { pstmt.setString(1, uuid.toString()); pstmt.setBoolean(2, d); pstmt.setBoolean(3, d); pstmt.executeUpdate(); } catch (SQLException e) { logSqlWarning("saving tags-disabled for " + uuid, e); } }, dbExecutor); }
     public void clearTagsDisabled(UUID uuid) { CompletableFuture.runAsync(() -> { if (notReady()) return; try (PreparedStatement pstmt = connection.prepareStatement("DELETE FROM player_tags WHERE uuid = ?")) { pstmt.setString(1, uuid.toString()); pstmt.executeUpdate(); } catch (SQLException e) { logSqlWarning("clearing tags-disabled for " + uuid, e); } }, dbExecutor); }
     public void close() {
-        isShuttingDown = true;
+        // The shutdown flag must NOT be raised before the queue has drained: every queued write checks notReady()
+        // first, so raising it up front turned all of them (message counts, log rows, ignores, settings) into
+        // silent no-ops and lost whatever was still queued at shutdown.
+        boolean drained = false;
         try {
-            dbExecutor.shutdown();
-            if (!dbExecutor.awaitTermination(10, TimeUnit.SECONDS)) {
-                plugin.getLogger().warning("Database tasks did not finish in time during shutdown, forcing stop");
+            dbExecutor.shutdown(); // queued tasks still run, new ones are rejected
+            drained = dbExecutor.awaitTermination(10, TimeUnit.SECONDS);
+            if (!drained) {
+                logger.warning("Database tasks did not finish in time during shutdown, forcing stop");
+                isShuttingDown = true;
                 dbExecutor.shutdownNow();
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            isShuttingDown = true;
             dbExecutor.shutdownNow();
         }
+        // Counts that arrived after the last scheduled flush ran. Safe on this thread: the executor has terminated,
+        // so nothing else is using the connection.
+        if (drained) flushMessageCounts();
+        isShuttingDown = true;
         try {
             if (connection != null && !connection.isClosed()) connection.close();
         } catch (SQLException e) {
