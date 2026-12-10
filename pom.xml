@@ -73,7 +73,7 @@
         <dependency>
             <groupId>com.github.mvr347.LoveCore</groupId>
             <artifactId>lovecore-api</artifactId>
-            <version>672f1e4f78</version>
+            <version>main-SNAPSHOT</version>
             <scope>provided</scope>
         </dependency>
 
