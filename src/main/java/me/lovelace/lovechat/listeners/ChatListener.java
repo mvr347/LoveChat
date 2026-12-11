@@ -1,6 +1,7 @@
 package me.lovelace.lovechat.listeners;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
+import dev.lovelace.lovecore.api.LoveCore;
 import me.lovelace.lovechat.Lovechat;
 import me.lovelace.lovechat.managers.ChatBubbleManager;
 import me.lovelace.lovechat.managers.ChatHistoryManager;
@@ -235,13 +236,14 @@ public class ChatListener implements Listener {
     private boolean checkCooldowns(Player player, String activeChannel, ConfigurationSection channels) {
         UUID uuid = player.getUniqueId();
         long now = System.currentTimeMillis();
-        boolean bypass = player.hasPermission("lovechat.cooldown.bypass");
+        // Permission or the unified LoveCore bypass (resolved here: this runs on the player's own thread).
+        boolean bypass = player.hasPermission("lovechat.cooldown.bypass") || LoveCore.bypassing(player);
         String cooldownMessage = plugin.getConfig().getString("chat.cooldown-message", "<red>Подождите <yellow>{time}</yellow> сек. перед следующим сообщением!</red>");
 
         int globalCooldown = plugin.getConfig().getInt("chat.cooldown", 0);
         if (globalCooldown > 0 && !bypass) {
             long last = chatCooldowns.getOrDefault(uuid, 0L);
-            long remaining = (last + globalCooldown * 1000L) - now;
+            long remaining = ChatCooldownRules.remainingMillis(last, now, globalCooldown, bypass);
             if (remaining > 0) {
                 player.sendMessage(miniMessage.deserialize(cooldownMessage.replace("{time}", String.valueOf(remaining / 1000 + 1))));
                 return false;
@@ -253,7 +255,7 @@ public class ChatListener implements Listener {
             if (channelCooldown > 0 && !bypass) {
                 Map<UUID, Long> map = channelCooldowns.computeIfAbsent(activeChannel, k -> new ConcurrentHashMap<>());
                 long last = map.getOrDefault(uuid, 0L);
-                long remaining = (last + channelCooldown * 1000L) - now;
+                long remaining = ChatCooldownRules.remainingMillis(last, now, channelCooldown, bypass);
                 if (remaining > 0) {
                     player.sendMessage(miniMessage.deserialize(cooldownMessage.replace("{time}", String.valueOf(remaining / 1000 + 1))));
                     return false;
