@@ -290,16 +290,6 @@ public class CommandManager implements CommandExecutor, TabCompleter {
 
         // --- ACH COMMAND ---
         if (isAchCmd) {
-            // Админ-команды (reload и т.д.) переехали под единую /lovechatadmin — здесь
-            // остаётся только понятная подсказка, чтобы команда не «молчала» для тех, кто
-            // по привычке набирает /chat reload.
-            if (args.length >= 1 && args[0].equalsIgnoreCase("reload")) {
-                if (sender.hasPermission("lovechat.admin")) {
-                    plugin.sendMessage(sender, "reload-moved");
-                }
-                return;
-            }
-
             if (args.length == 0) {
                 sender.sendMessage(mm.deserialize(plugin.getRawMsg("help-header")));
                 sender.sendMessage(mm.deserialize(plugin.getRawMsg("help-chat")));
