@@ -83,7 +83,6 @@ help-chatclear: "<aqua>/chatclear</aqua> <gray>- Очистить чат</gray>"
 help-spy: "<aqua>/spy</aqua> <gray>- Режим шпиона (видеть все каналы)</gray>"
 help-lovechatadmin: "<aqua>/lovechatadmin reload</aqua> <gray>- Административные команды Lovechat</gray>"
 help-footer: "<dark_gray>=========================================</dark_gray>"
-reload-moved: "<yellow>Эта команда переехала: используйте <aqua>/lovechatadmin reload</aqua>.</yellow>"
 
 # ========================================== #
 #      АДМИН-КОМАНДА (/lovechatadmin)        #
