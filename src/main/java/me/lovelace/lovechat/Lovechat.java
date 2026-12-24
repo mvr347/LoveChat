@@ -4,6 +4,8 @@ import me.lovelace.lovechat.commands.LoveChatAdminCommand;
 import me.lovelace.lovechat.depends.CMISkinUtil;
 import me.lovelace.lovechat.depends.NettyChatHook;
 import me.lovelace.lovechat.expansion.ChatPlaceholderExpansion;
+import me.lovelace.lovechat.filter.FilterImport;
+import me.lovelace.lovechat.filter.FilterModule;
 import me.lovelace.lovechat.listeners.ChatListener;
 import me.lovelace.lovechat.managers.*;
 import me.lovelace.lovechat.render.MessageRenderer;
@@ -47,6 +49,8 @@ public final class Lovechat extends JavaPlugin {
     private MessageRenderer messageRenderer;
 
     private YamlConfiguration messagesConfig;
+    /** The chat filter (formerly the LoveChatFilter plugin), or null when switched off or failed to start. */
+    private FilterModule filter;
 
     private final Map<String, Integer> customChannels = new ConcurrentHashMap<>();
     private final Map<UUID, String> defaultChannels = new ConcurrentHashMap<>();
@@ -125,10 +129,43 @@ public final class Lovechat extends JavaPlugin {
                 200L,
                 runEveryTicks
         );
+
+        // Last on purpose: the filter's listeners keep running after the chat's own, as when it was a separate plugin.
+        startFilter();
+    }
+
+    private void startFilter() {
+        var old = getServer().getPluginManager().getPlugin("LoveChatFilter");
+        if (old != null && old != this) {
+            getLogger().severe("Удалите старый jar LoveChatFilter: фильтр встроен в LoveChat и пока не запущен.");
+            return;
+        }
+        FilterModule module = null;
+        if (getConfig().getBoolean("filter.enabled", true)) {
+            try {
+                if (FilterImport.run(new File(getDataFolder().getParentFile(), "LoveChatFilter"), new File(getDataFolder(), "filter"))) {
+                    getLogger().info("Настройки и базы LoveChatFilter скопированы в " + getDataFolder().getName() + "/filter.");
+                }
+                module = new FilterModule(this);
+                module.enable();
+                filter = module;
+                return;
+            } catch (java.io.IOException | RuntimeException | LinkageError broken) {
+                getLogger().log(java.util.logging.Level.SEVERE, "Фильтр чата не запустился, чат работает без него.", broken);
+            }
+        }
+        // Without the filter its commands stay silent instead of printing an empty usage line.
+        for (String name : List.of("lcf", "grammar", "lovechatfilteradmin")) {
+            registerSafeCommand(name, (sender, command, label, args) -> true);
+        }
     }
 
     @Override
     public void onDisable() {
+        if (filter != null) {
+            filter.disable();
+            filter = null;
+        }
         if (chatBubbleManager != null) chatBubbleManager.clearAll();
         if (chatHook != null) chatHook.uninjectAll();
 
