@@ -9,6 +9,7 @@
     <packaging>jar</packaging>
 
     <properties>
+        <paper.version>26.3.build.200-stable</paper.version>
         <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
@@ -33,7 +34,7 @@
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
-            <version>26.3.build.200-stable</version>
+            <version>${paper.version}</version>
             <scope>provided</scope>
         </dependency>
         
