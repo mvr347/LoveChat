@@ -28,8 +28,6 @@ help-grammar: "<aqua>/lcf grammar</aqua> <gray>- Вкл/выкл авто-исп
 help-admin: "<aqua>/lovechatfilteradmin reload</aqua> <gray>- Административные команды LoveChatFilter</gray>"
 help-footer: "<dark_gray>=====================================</dark_gray>"
 
-# Команда переехала под единую admin-команду
-reload-moved: "<yellow>Эта команда переехала: используйте <aqua>/lovechatfilteradmin reload</aqua>.</yellow>"
 
 admin-help-header: "<dark_gray>========== <aqua>LoveChatFilter Admin</aqua> ==========</dark_gray>"
 admin-help-reload: "<aqua>/lovechatfilteradmin reload</aqua> <gray>- Перезагрузить конфигурацию и кэш фильтров</gray>"

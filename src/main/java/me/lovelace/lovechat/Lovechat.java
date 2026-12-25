@@ -28,7 +28,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Основной класс плагина Lovechat.
- * Строго оптимизирован под Paper API 1.21.11 (совместим с Folia) и Java 21.
+ * Строго оптимизирован под Paper API 26.3+ и Java 25.
  * <p>
  * Это composition root: класс создаёт и связывает менеджеры ({@link MessageActions},
  * {@link ChatHistoryManager}, {@link MessageRenderer}, {@link DatabaseManager},
