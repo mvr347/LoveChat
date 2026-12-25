@@ -30,7 +30,7 @@
     </repositories>
 
     <dependencies>
-        <!-- Paper API 1.21.11 (Mounts of Mayhem drop, December 2025) -->
+        <!-- Paper API 26.3+ (Mounts of Mayhem drop, December 2025) -->
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>

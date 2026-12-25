@@ -48,7 +48,6 @@ public class Commands implements CommandExecutor, TabCompleter {
         }
 
         switch (args[0].toLowerCase(Locale.ROOT)) {
-            case "reload" -> handleReloadRedirect(sender);
             case "help" -> sendHelp(sender);
             default -> sendHelp(sender);
         }
@@ -75,14 +74,6 @@ public class Commands implements CommandExecutor, TabCompleter {
         return true;
     }
 
-    private void handleReloadRedirect(@NotNull CommandSender sender) {
-        // reload переехал под /lovechatfilteradmin — здесь только понятная подсказка,
-        // чтобы команда не «молчала» для тех, кто по привычке набирает /lcf reload.
-        if (sender.hasPermission("lovechatfilter.reload")) {
-            plugin.getConfigManager().sendMessage(sender, "reload-moved", null, null);
-        }
-    }
-
     private void sendHelp(@NotNull CommandSender sender) {
         sender.sendMessage(mm.deserialize(plugin.getConfigManager().getRawMsg("help-header")));
         sender.sendMessage(mm.deserialize(plugin.getConfigManager().getRawMsg("help-grammar")));
@@ -100,7 +91,6 @@ public class Commands implements CommandExecutor, TabCompleter {
             if (sender instanceof Player && plugin.getConfigManager().isModuleEnabled("grammar-fix")) {
                 list.add("grammar");
             }
-            if (sender.hasPermission("lovechatfilter.reload")) list.add("reload");
             list.add("help");
         }
         return list;

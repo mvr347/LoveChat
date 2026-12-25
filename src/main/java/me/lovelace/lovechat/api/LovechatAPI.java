@@ -218,16 +218,6 @@ public class LovechatAPI {
     }
 
     /**
-     * Проверка доступности источника скинов (старое имя метода).
-     * @return то же, что {@link #isSkinProviderAvailable()}; CMI больше не используется
-     * @deprecated имя осталось от поддержки CMI; используйте {@link #isSkinProviderAvailable()}
-     */
-    @Deprecated
-    public static boolean isCMIAvailable() {
-        return isSkinProviderAvailable();
-    }
-
-    /**
      * Получить голову игрока со скином
      * @param player Игрок
      * @return ItemStack головы

@@ -162,7 +162,7 @@ content-filter:
 ## Зависимости
 
 ### Обязательные
-- **Paper 1.21** — базовый Minecraft сервер
+- **Paper 26.3+** — базовый Minecraft сервер
 
 ### Мягкие зависимости
 - **PlaceholderAPI** — поддержка плейсхолдеров в форматировании
@@ -176,7 +176,7 @@ mvn clean package
 
 Скопировать `target/Lovechat.jar` в папку `plugins/` сервера.
 
-Java 21+, Paper 1.21+.
+Java 25, Paper 26.3+.
 
 ## Структура данных
 
