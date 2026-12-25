@@ -30,3 +30,7 @@ jobs:
             target/*.jar
             !target/original-*.jar
           if-no-files-found: error
+
+      # Jar is built against 26.3 (oldest supported); this proves the sources also compile on 26.4.1.
+      - name: Compile check against Paper 26.4.1
+        run: mvn -B clean compile -Dpaper.version=26.4.1.build.90-beta

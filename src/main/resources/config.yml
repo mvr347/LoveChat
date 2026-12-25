@@ -414,3 +414,8 @@ custom-channels:
   create-permission: "lovechat.channel.create"
   # Разрешение для удаления каналов
   delete-permission: "lovechat.channel.delete"
+
+# 2026-12-24: фильтр чата (бывший плагин LoveChatFilter) встроен сюда. Его настройки лежат в папке filter/.
+# false выключает фильтр целиком, чат при этом работает как обычно. Меняется только после перезапуска.
+filter:
+  enabled: true

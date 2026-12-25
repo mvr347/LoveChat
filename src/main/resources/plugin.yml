@@ -3,6 +3,8 @@ version: "3.0"
 main: me.lovelace.lovechat.Lovechat
 api-version: '26.3'
 depend: [LoveCore, LoveEssential]
+# The chat filter is built in; plugins that look for LoveChatFilter (softdepend, isPluginEnabled) still find it.
+provides: [LoveChatFilter]
 softdepend: [PlaceholderAPI]
 libraries:
   - "com.github.ben-manes.caffeine:caffeine:3.1.8"
@@ -36,6 +38,16 @@ commands:
   spy:
     description: Режим шпиона
     permission: lovechat.spy
+    permission-message: ""
+  lcf:
+    description: Основная команда плагина (авто-исправление грамматики)
+    aliases: [lovechatfilter]
+  grammar:
+    description: Включить/выключить авто-исправление грамматики
+    aliases: [грамматика]
+  lovechatfilteradmin:
+    description: Административные команды LoveChatFilter (reload, слова из игры)
+    # Права проверяются в коде (reload и manage разные), без права команда молчит.
     permission-message: ""
 permissions:
   lovechat.admin:
@@ -86,4 +98,25 @@ permissions:
   lovechat.clear.global:
     default: op
   lovechat.clear.console:
+    default: op
+  lovechatfilter.reload:
+    description: Право на перезагрузку плагина
+    default: op
+  lovechatfilter.manage:
+    description: Право добавлять и убирать мат, безопасные слова и рекламу из игры, проверять текст
+    default: op
+  lovechatfilter.bypass.ads:
+    description: Право на обход фильтра рекламы
+    default: op
+  lovechatfilter.bypass.badwords:
+    description: Право на обход фильтра мата
+    default: op
+  lovechatfilter.bypass.caps:
+    description: Право на обход фильтра капса
+    default: op
+  lovechatfilter.bypass.spam:
+    description: Право на обход фильтра спама
+    default: op
+  lovechatfilter.tabcomplete.bypass:
+    description: Право видеть все команды в автодополнении (TAB), включая англоязычные и явно заблокированные (blocked-commands)
     default: op
