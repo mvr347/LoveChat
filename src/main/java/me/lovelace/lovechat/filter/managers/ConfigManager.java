@@ -58,11 +58,13 @@ public class ConfigManager {
      * дублировать префикс на каждой строке.
      */
     public String getRawMsg(String path) {
-        return messages.getString(path, "<red>Message not found: " + path + "</red>");
+        // getString(path, def) ignores the bundled defaults, so keys added after the file was written were lost
+        String raw = messages.getString(path);
+        return raw != null ? raw : "<red>Message not found: " + path + "</red>";
     }
 
     public void sendMessage(CommandSender sender, String path, String placeholder, String value) {
-        String raw = messages.getString(path, "");
+        String raw = java.util.Objects.requireNonNullElse(messages.getString(path), "");
 
         if (raw.isEmpty() || raw.equalsIgnoreCase("NONE")) return;
 
@@ -70,7 +72,7 @@ public class ConfigManager {
             raw = raw.replace(placeholder, value);
         }
 
-        String prefix = messages.getString("prefix", "");
+        String prefix = java.util.Objects.requireNonNullElse(messages.getString("prefix"), "");
         if (prefix.equalsIgnoreCase("NONE")) prefix = "";
 
         sender.sendMessage(MiniMessage.miniMessage().deserialize(prefix + raw));
@@ -81,12 +83,12 @@ public class ConfigManager {
      * Values are escaped, so a word an admin typed (or a player wrote) can never inject MiniMessage tags.
      */
     public void sendMessage(CommandSender sender, String path, java.util.Map<String, String> values) {
-        String raw = messages.getString(path, "");
+        String raw = java.util.Objects.requireNonNullElse(messages.getString(path), "");
         if (raw.isEmpty() || raw.equalsIgnoreCase("NONE")) return;
         for (var entry : values.entrySet()) {
             raw = raw.replace("{" + entry.getKey() + "}", MiniMessage.miniMessage().escapeTags(entry.getValue()));
         }
-        String prefix = messages.getString("prefix", "");
+        String prefix = java.util.Objects.requireNonNullElse(messages.getString("prefix"), "");
         if (prefix.equalsIgnoreCase("NONE")) prefix = "";
         sender.sendMessage(MiniMessage.miniMessage().deserialize(prefix + raw));
     }
